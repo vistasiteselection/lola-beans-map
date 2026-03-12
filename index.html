@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lola Beans - Tennessee Locations & Nearby Retailers</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; }
+        #map { width: 100%; height: 100vh; }
+        .header {
+            position: absolute; top: 0; left: 0; right: 0; z-index: 1000;
+            background: rgba(255,255,255,0.95); padding: 12px 20px;
+            border-bottom: 3px solid #8B4513;
+            display: flex; align-items: center; justify-content: space-between;
+        }
+        .header h1 { font-size: 20px; color: #8B4513; }
+        .header .subtitle { font-size: 13px; color: #666; }
+        .legend {
+            position: absolute; bottom: 30px; left: 10px; z-index: 1000;
+            background: rgba(255,255,255,0.95); padding: 14px 18px;
+            border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+            font-size: 13px; max-width: 220px;
+        }
+        .legend h3 { margin-bottom: 8px; font-size: 14px; color: #333; }
+        .legend-item { display: flex; align-items: center; margin: 5px 0; }
+        .legend-dot {
+            width: 14px; height: 14px; border-radius: 50%; margin-right: 8px;
+            border: 2px solid #fff; box-shadow: 0 1px 3px rgba(0,0,0,0.3); flex-shrink: 0;
+        }
+        .stats-panel {
+            position: absolute; top: 60px; right: 10px; z-index: 1000;
+            background: rgba(255,255,255,0.95); padding: 14px 18px;
+            border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+            font-size: 13px; max-width: 280px;
+        }
+        .stats-panel h3 { margin-bottom: 8px; font-size: 14px; color: #333; border-bottom: 1px solid #ddd; padding-bottom: 6px; }
+        .stat-location { margin-bottom: 10px; }
+        .stat-location h4 { font-size: 13px; color: #8B4513; margin-bottom: 4px; }
+        .stat-row { display: flex; justify-content: space-between; padding: 2px 0; }
+        .stat-label { color: #666; }
+        .stat-value { font-weight: 600; }
+        .radius-toggle {
+            position: absolute; top: 60px; left: 10px; z-index: 1000;
+            background: rgba(255,255,255,0.95); padding: 10px 14px;
+            border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+            font-size: 13px;
+        }
+        .radius-toggle label { cursor: pointer; display: block; margin: 3px 0; }
+        .loading-overlay {
+            position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(255,255,255,0.85); z-index: 2000;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 18px; color: #8B4513;
+        }
+        .loading-overlay.hidden { display: none; }
+        .lola-icon {
+            background: #8B4513; color: white; border-radius: 50%;
+            width: 32px; height: 32px; display: flex; align-items: center;
+            justify-content: center; font-weight: bold; font-size: 14px;
+            border: 3px solid #fff; box-shadow: 0 2px 6px rgba(0,0,0,0.4);
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div>
+            <h1>Lola Beans Coffee - Tennessee Locations</h1>
+            <div class="subtitle">Competitive Landscape: QSRs, Coffee Shops & Restaurants within 1 Mile</div>
+        </div>
+    </div>
+    <div id="map"></div>
+    <div class="loading-overlay" id="loading">Loading nearby retailers...</div>
+    <div class="radius-toggle">
+        <strong>Radius Rings</strong>
+        <label><input type="checkbox" id="toggle-half" checked> 1/2 Mile</label>
+        <label><input type="checkbox" id="toggle-mile" checked> 1 Mile</label>
+    </div>
+    <div class="legend">
+        <h3>Legend</h3>
+        <div class="legend-item"><div class="legend-dot" style="background:#8B4513;"></div> Lola Beans</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#e74c3c;"></div> QSR / Fast Food</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#f39c12;"></div> Coffee / Cafe</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#3498db;"></div> Restaurant</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#9b59b6;"></div> Other Retail</div>
+        <div style="margin-top:8px; border-top:1px solid #ddd; padding-top:6px;">
+            <div class="legend-item"><div style="width:14px;height:14px;border:2px dashed #e67e22;border-radius:50%;margin-right:8px;flex-shrink:0;"></div> 1/2 Mile</div>
+            <div class="legend-item"><div style="width:14px;height:14px;border:2px dashed #3498db;border-radius:50%;margin-right:8px;flex-shrink:0;"></div> 1 Mile</div>
+        </div>
+    </div>
+    <div class="stats-panel" id="stats-panel">
+        <h3>Nearby Retailer Counts</h3>
+        <div id="stats-content">Loading...</div>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        const LOLA_BEANS = [
+            {
+                name: "Lola Beans - Cleveland",
+                address: "4482 Ellis Cir NW, Cleveland, TN 37312",
+                lat: 35.2115,
+                lng: -84.8638,
+                hours: "Mon-Thu 5:30am-10pm | Fri 5:30am-11pm | Sat 6:30am-11pm | Sun 6:30am-11pm"
+            },
+            {
+                name: "Lola Beans - Chattanooga",
+                address: "1105 McDonald Dr, Chattanooga, TN 37421",
+                lat: 35.0034,
+                lng: -85.1420,
+                hours: "Mon-Fri 6am-6pm | Sat-Sun 7am-6pm"
+            }
+        ];
+
+        const QSR_BRANDS = [
+            'starbucks', 'dunkin', 'mcdonald', 'chick-fil-a', 'wendy', 'burger king',
+            'taco bell', 'subway', 'sonic', 'popeyes', 'arby', 'jack in the box',
+            'whataburger', 'waffle house', 'cracker barrel', 'zaxby', 'bojangle',
+            'panera', 'chipotle', 'five guys', 'shake shack', 'panda express',
+            'jimmy john', 'jersey mike', 'firehouse sub', 'tropical smoothie',
+            'smoothie king', 'krispy kreme', 'tim horton', 'dutch bros',
+            'scooter', 'caribou coffee', 'peet', 'biggby', 'coffee bean',
+            'hardee', 'rally', 'checkers', 'church.s chicken', 'raising cane',
+            'wingstop', 'papa john', 'domino', 'pizza hut', 'little caesars',
+            'culver', 'in-n-out', 'del taco', 'el pollo loco', 'cook out',
+            'captain d', 'long john silver', 'kfc', 'dairy queen'
+        ];
+
+        const COFFEE_KEYWORDS = ['coffee', 'cafe', 'café', 'espresso', 'tea house', 'roast', 'brew', 'latte', 'bean'];
+
+        function categorize(name, tags) {
+            const lower = (name || '').toLowerCase();
+            const cuisine = (tags?.cuisine || '').toLowerCase();
+            const amenity = (tags?.amenity || '').toLowerCase();
+
+            if (COFFEE_KEYWORDS.some(k => lower.includes(k)) || amenity === 'cafe' || cuisine.includes('coffee')) {
+                return { category: 'coffee', color: '#f39c12', label: 'Coffee / Cafe' };
+            }
+            if (QSR_BRANDS.some(b => lower.includes(b)) || tags?.brand_wikidata || cuisine.includes('burger') ||
+                cuisine.includes('pizza') || cuisine.includes('chicken') || cuisine.includes('sandwich') ||
+                amenity === 'fast_food') {
+                return { category: 'qsr', color: '#e74c3c', label: 'QSR / Fast Food' };
+            }
+            if (amenity === 'restaurant' || cuisine) {
+                return { category: 'restaurant', color: '#3498db', label: 'Restaurant' };
+            }
+            return { category: 'other', color: '#9b59b6', label: 'Other Retail' };
+        }
+
+        // Init map centered between the two locations
+        const map = L.map('map', { zoomControl: true }).setView([35.10, -85.02], 10);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '&copy; OpenStreetMap contributors',
+            maxZoom: 19
+        }).addTo(map);
+
+        const halfMileCircles = [];
+        const mileCircles = [];
+        const retailerMarkers = [];
+
+        // Custom Lola Beans icon
+        const lolaIcon = L.divIcon({
+            className: '',
+            html: '<div class="lola-icon">LB</div>',
+            iconSize: [32, 32],
+            iconAnchor: [16, 16],
+            popupAnchor: [0, -18]
+        });
+
+        // Add Lola Beans markers
+        LOLA_BEANS.forEach(loc => {
+            L.marker([loc.lat, loc.lng], { icon: lolaIcon, zIndexOffset: 1000 })
+                .addTo(map)
+                .bindPopup(`<strong>${loc.name}</strong><br>${loc.address}<br><br><em>${loc.hours}</em>`);
+
+            // Half mile ring (804.7m)
+            const half = L.circle([loc.lat, loc.lng], {
+                radius: 804.7, color: '#e67e22', weight: 2, dashArray: '8, 6',
+                fillColor: '#e67e22', fillOpacity: 0.03
+            }).addTo(map);
+            halfMileCircles.push(half);
+
+            // 1 mile ring (1609.3m)
+            const mile = L.circle([loc.lat, loc.lng], {
+                radius: 1609.3, color: '#3498db', weight: 2, dashArray: '8, 6',
+                fillColor: '#3498db', fillOpacity: 0.02
+            }).addTo(map);
+            mileCircles.push(mile);
+        });
+
+        // Toggle radius rings
+        document.getElementById('toggle-half').addEventListener('change', function() {
+            halfMileCircles.forEach(c => this.checked ? c.addTo(map) : map.removeLayer(c));
+        });
+        document.getElementById('toggle-mile').addEventListener('change', function() {
+            mileCircles.forEach(c => this.checked ? c.addTo(map) : map.removeLayer(c));
+        });
+
+        // Known retailers near each location (fallback + guaranteed data)
+        const KNOWN_RETAILERS = {
+            cleveland: [
+                // Ellis Circle NW area (same shopping center)
+                { name: "Chipotle Mexican Grill", lat: 35.2118, lng: -84.8630, tags: { amenity: "fast_food", cuisine: "mexican" }},
+                { name: "Panda Express", lat: 35.2124, lng: -84.8627, tags: { amenity: "fast_food", cuisine: "chinese" }},
+                // Paul Huff Parkway corridor
+                { name: "Chick-fil-A", lat: 35.2100, lng: -84.8665, tags: { amenity: "fast_food", cuisine: "chicken" }},
+                { name: "Wendy's", lat: 35.2142, lng: -84.8702, tags: { amenity: "fast_food", cuisine: "burger" }},
+                { name: "Applebee's", lat: 35.2090, lng: -84.8640, tags: { amenity: "restaurant", cuisine: "american" }},
+                { name: "Taco Bell", lat: 35.2130, lng: -84.8680, tags: { amenity: "fast_food", cuisine: "mexican" }},
+                { name: "McDonald's", lat: 35.2095, lng: -84.8710, tags: { amenity: "fast_food", cuisine: "burger" }},
+                { name: "Starbucks", lat: 35.2108, lng: -84.8622, tags: { amenity: "cafe", cuisine: "coffee" }},
+                { name: "Zaxby's", lat: 35.2135, lng: -84.8660, tags: { amenity: "fast_food", cuisine: "chicken" }},
+                { name: "Waffle House", lat: 35.2088, lng: -84.8695, tags: { amenity: "restaurant", cuisine: "breakfast" }},
+                { name: "Sonic Drive-In", lat: 35.2150, lng: -84.8645, tags: { amenity: "fast_food", cuisine: "burger" }},
+                { name: "Subway", lat: 35.2112, lng: -84.8618, tags: { amenity: "fast_food", cuisine: "sandwich" }},
+                { name: "Cracker Barrel", lat: 35.2070, lng: -84.8720, tags: { amenity: "restaurant", cuisine: "american" }},
+                { name: "Hardee's", lat: 35.2145, lng: -84.8715, tags: { amenity: "fast_food", cuisine: "burger" }},
+                { name: "Bojangles", lat: 35.2085, lng: -84.8675, tags: { amenity: "fast_food", cuisine: "chicken" }},
+                { name: "Captain D's", lat: 35.2098, lng: -84.8690, tags: { amenity: "fast_food", cuisine: "seafood" }},
+                { name: "Krystal", lat: 35.2140, lng: -84.8650, tags: { amenity: "fast_food", cuisine: "burger" }},
+                { name: "Dunkin'", lat: 35.2105, lng: -84.8612, tags: { amenity: "cafe", cuisine: "coffee" }},
+            ],
+            chattanooga: [
+                // Shallowford Rd / East Brainerd area
+                { name: "Starbucks", lat: 35.0050, lng: -85.1490, tags: { amenity: "cafe", cuisine: "coffee" }},
+                { name: "McDonald's", lat: 35.0065, lng: -85.1505, tags: { amenity: "fast_food", cuisine: "burger" }},
+                { name: "Taco Bell", lat: 35.0070, lng: -85.1480, tags: { amenity: "fast_food", cuisine: "mexican" }},
+                { name: "KFC", lat: 35.0058, lng: -85.1510, tags: { amenity: "fast_food", cuisine: "chicken" }},
+                { name: "Burger King", lat: 35.0075, lng: -85.1475, tags: { amenity: "fast_food", cuisine: "burger" }},
+                { name: "Five Guys", lat: 35.0042, lng: -85.1460, tags: { amenity: "fast_food", cuisine: "burger" }},
+                { name: "Blue Moose Burgers & Wings", lat: 35.0048, lng: -85.1445, tags: { amenity: "restaurant", cuisine: "american" }},
+                { name: "Subway", lat: 35.0055, lng: -85.1430, tags: { amenity: "fast_food", cuisine: "sandwich" }},
+                { name: "Chick-fil-A", lat: 35.0080, lng: -85.1465, tags: { amenity: "fast_food", cuisine: "chicken" }},
+                { name: "Wendy's", lat: 35.0062, lng: -85.1520, tags: { amenity: "fast_food", cuisine: "burger" }},
+                { name: "Waffle House", lat: 35.0085, lng: -85.1500, tags: { amenity: "restaurant", cuisine: "breakfast" }},
+                { name: "Grindhead Coffee Company", lat: 35.0030, lng: -85.1408, tags: { amenity: "cafe", cuisine: "coffee" }},
+                { name: "Plaza Del Sol", lat: 35.0038, lng: -85.1395, tags: { amenity: "restaurant", cuisine: "mexican" }},
+                { name: "La Altena Mexican Restaurant", lat: 35.0045, lng: -85.1440, tags: { amenity: "restaurant", cuisine: "mexican" }},
+                { name: "Panera Bread", lat: 35.0068, lng: -85.1455, tags: { amenity: "fast_food", cuisine: "sandwich" }},
+                { name: "Zaxby's", lat: 35.0072, lng: -85.1530, tags: { amenity: "fast_food", cuisine: "chicken" }},
+            ]
+        };
+
+        // Fetch nearby retailers from Overpass API
+        async function fetchNearbyRetailers(lat, lng, radiusMeters) {
+            const query = `
+                [out:json][timeout:30];
+                (
+                    node["amenity"="restaurant"](around:${radiusMeters},${lat},${lng});
+                    node["amenity"="fast_food"](around:${radiusMeters},${lat},${lng});
+                    node["amenity"="cafe"](around:${radiusMeters},${lat},${lng});
+                    node["shop"="coffee"](around:${radiusMeters},${lat},${lng});
+                    way["amenity"="restaurant"](around:${radiusMeters},${lat},${lng});
+                    way["amenity"="fast_food"](around:${radiusMeters},${lat},${lng});
+                    way["amenity"="cafe"](around:${radiusMeters},${lat},${lng});
+                );
+                out center body;
+            `;
+            const url = 'https://overpass-api.de/api/interpreter';
+            const resp = await fetch(url, {
+                method: 'POST',
+                body: 'data=' + encodeURIComponent(query)
+            });
+            const data = await resp.json();
+            return data.elements.map(el => ({
+                name: el.tags?.name || el.tags?.brand || 'Unknown',
+                lat: el.lat || el.center?.lat,
+                lng: el.lon || el.center?.lon,
+                tags: el.tags || {},
+                id: el.id
+            })).filter(r => r.name !== 'Unknown' && r.lat && r.lng);
+        }
+
+        function getDistance(lat1, lon1, lat2, lon2) {
+            const R = 6371e3;
+            const p1 = lat1 * Math.PI / 180, p2 = lat2 * Math.PI / 180;
+            const dp = (lat2 - lat1) * Math.PI / 180;
+            const dl = (lon2 - lon1) * Math.PI / 180;
+            const a = Math.sin(dp/2)**2 + Math.cos(p1)*Math.cos(p2)*Math.sin(dl/2)**2;
+            return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+        }
+
+        function metersToMiles(m) { return (m / 1609.34).toFixed(2); }
+
+        function addRetailersToMap(retailers, loc, seen, statsByLocation) {
+            retailers.forEach(r => {
+                const key = `${r.name.toLowerCase()}-${r.lat.toFixed(3)}-${r.lng.toFixed(3)}`;
+                if (seen.has(key)) return;
+                seen.add(key);
+
+                const dist = getDistance(loc.lat, loc.lng, r.lat, r.lng);
+                if (dist > 1700) return; // skip if outside ~1 mile
+                const cat = categorize(r.name, r.tags);
+                const bucket = dist <= 804.7 ? 'halfMile' : 'mile';
+                statsByLocation[loc.name][bucket][cat.category]++;
+                statsByLocation[loc.name].details.push({
+                    name: r.name, category: cat.label, distance: metersToMiles(dist), bucket
+                });
+
+                const marker = L.circleMarker([r.lat, r.lng], {
+                    radius: 7, fillColor: cat.color, color: '#fff',
+                    weight: 2, fillOpacity: 0.85
+                }).addTo(map);
+
+                const distMi = metersToMiles(dist);
+                marker.bindPopup(
+                    `<strong>${r.name}</strong><br>` +
+                    `<span style="color:${cat.color}; font-weight:600;">${cat.label}</span><br>` +
+                    `${distMi} mi from ${loc.name.replace('Lola Beans - ', '')}<br>` +
+                    (r.tags?.cuisine ? `Cuisine: ${r.tags.cuisine}<br>` : '') +
+                    (r.tags?.phone ? `Phone: ${r.tags.phone}<br>` : '') +
+                    (r.tags?.['addr:street'] ? `${r.tags['addr:housenumber'] || ''} ${r.tags['addr:street']}` : '')
+                );
+                retailerMarkers.push(marker);
+            });
+        }
+
+        async function loadAllRetailers() {
+            const seen = new Set();
+            const statsByLocation = {};
+            const fallbackKeys = ['cleveland', 'chattanooga'];
+
+            // First load known retailers immediately
+            LOLA_BEANS.forEach((loc, i) => {
+                statsByLocation[loc.name] = { halfMile: { qsr: 0, coffee: 0, restaurant: 0, other: 0 }, mile: { qsr: 0, coffee: 0, restaurant: 0, other: 0 }, details: [] };
+                const known = KNOWN_RETAILERS[fallbackKeys[i]] || [];
+                addRetailersToMap(known, loc, seen, statsByLocation);
+            });
+
+            updateStats(statsByLocation);
+            document.getElementById('loading').textContent = 'Loading additional retailers from OpenStreetMap...';
+
+            // Then try Overpass API for additional data
+            for (let i = 0; i < LOLA_BEANS.length; i++) {
+                const loc = LOLA_BEANS[i];
+                try {
+                    const controller = new AbortController();
+                    const timeout = setTimeout(() => controller.abort(), 15000);
+                    const retailers = await fetchNearbyRetailers(loc.lat, loc.lng, 1610);
+                    clearTimeout(timeout);
+                    addRetailersToMap(retailers, loc, seen, statsByLocation);
+                } catch (err) {
+                    console.warn(`Overpass API unavailable for ${loc.name}, using known data only.`);
+                }
+            }
+
+            updateStats(statsByLocation);
+            document.getElementById('loading').classList.add('hidden');
+        }
+
+        function updateStats(statsByLocation) {
+            let html = '';
+            for (const [locName, data] of Object.entries(statsByLocation)) {
+                const shortName = locName.replace('Lola Beans - ', '');
+                const halfTotal = data.halfMile.qsr + data.halfMile.coffee + data.halfMile.restaurant + data.halfMile.other;
+                const mileTotal = data.mile.qsr + data.mile.coffee + data.mile.restaurant + data.mile.other;
+                html += `
+                    <div class="stat-location">
+                        <h4>${shortName}</h4>
+                        <div style="font-size:12px; color:#888; margin-bottom:4px;">Within 1/2 Mile (${halfTotal} total)</div>
+                        <div class="stat-row"><span class="stat-label" style="color:#e74c3c;">QSR/Fast Food</span><span class="stat-value">${data.halfMile.qsr}</span></div>
+                        <div class="stat-row"><span class="stat-label" style="color:#f39c12;">Coffee/Cafe</span><span class="stat-value">${data.halfMile.coffee}</span></div>
+                        <div class="stat-row"><span class="stat-label" style="color:#3498db;">Restaurant</span><span class="stat-value">${data.halfMile.restaurant}</span></div>
+                        <div class="stat-row"><span class="stat-label" style="color:#9b59b6;">Other</span><span class="stat-value">${data.halfMile.other}</span></div>
+                        <div style="font-size:12px; color:#888; margin:4px 0;">1/2 to 1 Mile (${mileTotal} total)</div>
+                        <div class="stat-row"><span class="stat-label" style="color:#e74c3c;">QSR/Fast Food</span><span class="stat-value">${data.mile.qsr}</span></div>
+                        <div class="stat-row"><span class="stat-label" style="color:#f39c12;">Coffee/Cafe</span><span class="stat-value">${data.mile.coffee}</span></div>
+                        <div class="stat-row"><span class="stat-label" style="color:#3498db;">Restaurant</span><span class="stat-value">${data.mile.restaurant}</span></div>
+                        <div class="stat-row"><span class="stat-label" style="color:#9b59b6;">Other</span><span class="stat-value">${data.mile.other}</span></div>
+                    </div>
+                `;
+            }
+            document.getElementById('stats-content').innerHTML = html;
+        }
+
+        // Fit map to show both locations
+        const bounds = L.latLngBounds(LOLA_BEANS.map(l => [l.lat, l.lng]));
+        map.fitBounds(bounds.pad(0.3));
+
+        loadAllRetailers();
+    </script>
+</body>
+</html>
