@@ -235,76 +235,57 @@
             popupAnchor: [0, -19]
         });
 
-        LOLA_BEANS.forEach(loc => {
-            L.marker([loc.lat, loc.lng], { icon: lolaIcon, zIndexOffset: 1000 })
-                .addTo(map)
-                .bindPopup(
-                    `<div class="popup-name">${loc.name}</div>` +
-                    `<div class="popup-detail">${loc.address}</div>` +
-                    `<div class="popup-divider"></div>` +
-                    `<div class="popup-detail"><strong>Hours:</strong> ${loc.hours}</div>`
-                );
+        // Placer.ai Ranking Index data (Mar 2025 - Feb 2026) — embedded from CSV exports
+        const PLACER_DATA = [
+            // Coffee/Bakery/Dessert category
+            { name: "Dutch Bros. Coffee", lat: 35.00548, lng: -85.15215, rank: 53, visits: 379413, sqft: 1259, visits_sqft: 301.3, sub: "Coffee Shop", addr: "7961 E Brainerd Rd", near: "Chattanooga" },
+            { name: "Lola Beans Coffee", lat: 35.21138, lng: -84.86351, rank: 87, visits: 329078, sqft: 2268, visits_sqft: 145.1, sub: "Coffee Shop", addr: "4482 Ellis Cir NW", near: "Cleveland", isLola: true },
+            { name: "Panera Bread", lat: 35.20703, lng: -84.85210, rank: 113, visits: 299491, sqft: 6095, visits_sqft: 49.1, sub: "Bakery", addr: "375 Paul Huff Pkwy NW", near: "Cleveland" },
+            { name: "Starbucks", lat: 35.21036, lng: -84.85910, rank: 139, visits: 275688, sqft: 1815, visits_sqft: 151.9, sub: "Coffee Shop", addr: "615 Paul Huff Pkwy NW", near: "Cleveland" },
+            { name: "Dunkin'", lat: 35.01217, lng: -85.15701, rank: 255, visits: 195283, sqft: 3450, visits_sqft: 56.6, sub: "Donut Shop", addr: "7647 E Brainerd Rd", near: "Chattanooga" },
+            { name: "Starbucks", lat: 35.00499, lng: -85.15101, rank: 330, visits: 154472, sqft: 2209, visits_sqft: 69.9, sub: "Coffee Shop", addr: "8021 E Brainerd Rd", near: "Chattanooga" },
+            { name: "Bruster's", lat: 35.00807, lng: -85.15260, rank: 401, visits: 130262, sqft: 1378, visits_sqft: 94.6, sub: "Ice Cream Shop", addr: "1406 Jenkins Rd", near: "Chattanooga" },
+            { name: "Orange Leaf", lat: 35.21040, lng: -84.85934, rank: 433, visits: 117443, sqft: 1808, visits_sqft: 65.0, sub: "Frozen Yogurt", addr: "615 Paul Huff Parkway", near: "Cleveland" },
+            { name: "Red Owl Coffee Company", lat: 35.01147, lng: -85.15568, rank: 483, visits: 101958, sqft: 2536, visits_sqft: 40.2, sub: "Coffee Shop", addr: "7737 E Brainerd Rd", near: "Chattanooga" },
+            { name: "Crumbl Cookies", lat: 35.00499, lng: -85.15091, rank: 490, visits: 100927, sqft: 1504, visits_sqft: 67.1, sub: "Bakery", addr: "8021 E Brainerd Rd 103", near: "Chattanooga" },
+            { name: "Tropical Smoothie Cafe", lat: 35.21125, lng: -84.86105, rank: 628, visits: 69932, sqft: 1524, visits_sqft: 45.9, sub: "Juice Bar", addr: "684 Paul Huff Parkway", near: "Cleveland" },
+            { name: "Crumbl Cookies", lat: 35.21043, lng: -84.85957, rank: 807, visits: 41922, sqft: 1307, visits_sqft: 32.1, sub: "Bakery", addr: "615 Paul Huff Pkwy, Ste 106", near: "Cleveland" },
+            { name: "Tasty Donuts", lat: 35.00819, lng: -85.15237, rank: 1074, visits: 12107, sqft: 1371, visits_sqft: 8.8, sub: "Donut Shop", addr: "1414 Jenkins Rd", near: "Chattanooga" },
+            { name: "Sweet Emmaline Cheesecakes", lat: 35.21524, lng: -84.86817, rank: 1175, visits: 1223, sqft: 1322, visits_sqft: 0.9, sub: "Bakery", addr: "4488 Frontage Rd NW", near: "Cleveland" },
+            // Restaurant category
+            { name: "Chili's Grill & Bar", lat: 35.20765, lng: -84.85262, rank: 96, visits: 326873, sqft: 5497, visits_sqft: 59.5, sub: "Tex-Mex Restaurant", addr: "385 Paul Huff Parkway", near: "Cleveland" },
+            { name: "Cheddar's Scratch Kitchen", lat: 35.21051, lng: -84.85669, rank: 165, visits: 283083, sqft: 9173, visits_sqft: 30.9, sub: "American Restaurant", addr: "578 Paul Huff Pkwy NW", near: "Cleveland" },
+            { name: "Buffalo Wild Wings", lat: 35.21041, lng: -84.85987, rank: 171, visits: 280824, sqft: 7485, visits_sqft: 37.5, sub: "American Restaurant", addr: "625 Paul Huff Pkwy", near: "Cleveland" },
+            { name: "LongHorn Steakhouse", lat: 35.21238, lng: -84.86478, rank: 255, visits: 241548, sqft: 6281, visits_sqft: 38.5, sub: "Steakhouse", addr: "4305 Holiday Inn Express Way NW", near: "Cleveland" },
+            { name: "Steak 'n Shake", lat: 35.20507, lng: -84.84946, rank: 304, visits: 222469, sqft: 4847, visits_sqft: 45.9, sub: "American Restaurant", addr: "220 Paul Huff Parkway", near: "Cleveland" },
+            { name: "Outback Steakhouse", lat: 35.21001, lng: -84.85542, rank: 323, visits: 217381, sqft: 5691, visits_sqft: 38.2, sub: "Steakhouse", addr: "536 Paul Huff Parkway Northwest", near: "Cleveland" },
+            { name: "Chicken Salad Chick", lat: 35.20589, lng: -84.84963, rank: 519, visits: 178686, sqft: 3310, visits_sqft: 54.0, sub: "Restaurant", addr: "250 Paul Huff Pkwy NW", near: "Cleveland" },
+            { name: "McAlister's Deli", lat: 35.21118, lng: -84.86203, rank: 551, visits: 172382, sqft: 5021, visits_sqft: 34.3, sub: "Deli / Bodega", addr: "708 Paul Huff Pkwy NW", near: "Cleveland" },
+            { name: "Waffle House", lat: 35.00898, lng: -85.15279, rank: 876, visits: 128900, sqft: 2676, visits_sqft: 48.2, sub: "Diner", addr: "7801 E Brainerd Rd", near: "Chattanooga" },
+            { name: "El Jinete", lat: 35.21297, lng: -84.87077, rank: 913, visits: 124820, sqft: 4672, visits_sqft: 26.7, sub: "Mexican Restaurant", addr: "1011 Paul Huff Pkwy NW", near: "Cleveland" },
+            { name: "Ok Maguey Mexican Grill", lat: 35.21496, lng: -84.88060, rank: 1262, visits: 96240, sqft: 3972, visits_sqft: 24.2, sub: "Mexican Restaurant", addr: "3836 Candies Creek Ridge Rd", near: "Cleveland" },
+            { name: "Shane's Rib Shack", lat: 35.21531, lng: -84.86825, rank: 1305, visits: 93336, sqft: 3422, visits_sqft: 27.3, sub: "BBQ Joint", addr: "4484 Frontage Rd. NW", near: "Cleveland" },
+            { name: "Fulin's Asian Cuisine", lat: 35.21544, lng: -84.86845, rank: 1386, visits: 88111, sqft: 4926, visits_sqft: 17.9, sub: "Asian Restaurant", addr: "4478 Frontage Rd NW", near: "Cleveland" },
+            { name: "Buddy's Bar-B-Q", lat: 35.21127, lng: -84.86074, rank: 1395, visits: 87317, sqft: 4004, visits_sqft: 21.8, sub: "BBQ Joint", addr: "678 Paul Huff Parkway", near: "Cleveland" },
+            { name: "IHOP", lat: 35.20981, lng: -84.85500, rank: 1562, visits: 75209, sqft: 5678, visits_sqft: 13.2, sub: "Diner", addr: "4323 Freedom Pkwy NW", near: "Cleveland" },
+            { name: "DosBros Fresh Mexican Grill", lat: 35.21598, lng: -84.86887, rank: 1566, visits: 75083, sqft: 3011, visits_sqft: 24.9, sub: "Mexican Restaurant", addr: "4450 Frontage Rd NW", near: "Cleveland" },
+            { name: "Taziki's", lat: 35.21653, lng: -84.86857, rank: 1590, visits: 73323, sqft: 3619, visits_sqft: 20.3, sub: "Mediterranean Restaurant", addr: "4440 Frontage Rd NW Unit 200", near: "Cleveland" },
+            { name: "Waffle House", lat: 35.21224, lng: -84.86874, rank: 1746, visits: 63014, sqft: 2157, visits_sqft: 29.2, sub: "Diner", addr: "113 James Asbury Dr NW", near: "Cleveland" },
+            { name: "La Altena Mexican Restaurant", lat: 34.99946, lng: -85.13436, rank: 1819, visits: 58786, sqft: 2923, visits_sqft: 20.1, sub: "Mexican Restaurant", addr: "8644 E Brainerd Rd", near: "Chattanooga" },
+            { name: "Salsarita's Fresh Cantina", lat: 35.21122, lng: -84.86150, rank: 1843, visits: 57508, sqft: 2650, visits_sqft: 21.7, sub: "Mexican Restaurant", addr: "694 Paul Huff Parkway Northwest", near: "Cleveland" },
+            { name: "Plaza Del Sol", lat: 35.00396, lng: -85.14869, rank: 1859, visits: 56863, sqft: 4046, visits_sqft: 14.1, sub: "Mexican Restaurant", addr: "8119 E Brainerd Rd", near: "Chattanooga" },
+            { name: "Chattanooga BBQ", lat: 35.00642, lng: -85.15392, rank: 1980, visits: 51173, sqft: 3163, visits_sqft: 16.2, sub: "BBQ Joint", addr: "7910 E Brainerd Rd", near: "Chattanooga" },
+            { name: "100 Hibachi & Sushi", lat: 35.00491, lng: -85.15071, rank: 2139, visits: 43457, sqft: 1989, visits_sqft: 21.9, sub: "Restaurant", addr: "8021 E Brainerd Rd #107", near: "Chattanooga" },
+            { name: "Lee's Armandos", lat: 35.00420, lng: -85.15070, rank: 2756, visits: 20347, sqft: null, visits_sqft: null, sub: "American Restaurant", addr: "8018 E Brainerd Rd", near: "Chattanooga" },
+        ];
 
-            const half = L.circle([loc.lat, loc.lng], {
-                radius: 804.7, color: '#f59e0b', weight: 2, dashArray: '8, 6',
-                fillColor: '#f59e0b', fillOpacity: 0.04
-            }).addTo(map);
-            halfMileCircles.push(half);
-
-            const mile = L.circle([loc.lat, loc.lng], {
-                radius: 1609.3, color: '#3b82f6', weight: 2, dashArray: '8, 6',
-                fillColor: '#3b82f6', fillOpacity: 0.03
-            }).addTo(map);
-            mileCircles.push(mile);
+        // Build a lookup by lat/lng for Placer data matching
+        const placerLookup = {};
+        PLACER_DATA.forEach(p => {
+            placerLookup[`${p.lat.toFixed(3)},${p.lng.toFixed(3)}`] = p;
+            // Also index by name+near for fuzzy matching
+            placerLookup[`${p.name.toLowerCase()}|${p.near.toLowerCase()}`] = p;
         });
-
-        document.getElementById('toggle-half').addEventListener('change', function() {
-            halfMileCircles.forEach(c => this.checked ? c.addTo(map) : map.removeLayer(c));
-        });
-        document.getElementById('toggle-mile').addEventListener('change', function() {
-            mileCircles.forEach(c => this.checked ? c.addTo(map) : map.removeLayer(c));
-        });
-
-        const KNOWN_RETAILERS = {
-            cleveland: [
-                { name: "Chipotle Mexican Grill", lat: 35.2118, lng: -84.8630, tags: { amenity: "fast_food", cuisine: "mexican" }},
-                { name: "Panda Express", lat: 35.2124, lng: -84.8627, tags: { amenity: "fast_food", cuisine: "chinese" }},
-                { name: "Chick-fil-A", lat: 35.2100, lng: -84.8665, tags: { amenity: "fast_food", cuisine: "chicken" }},
-                { name: "Wendy's", lat: 35.2142, lng: -84.8702, tags: { amenity: "fast_food", cuisine: "burger" }},
-                { name: "Applebee's", lat: 35.2090, lng: -84.8640, tags: { amenity: "restaurant", cuisine: "american" }},
-                { name: "Taco Bell", lat: 35.2130, lng: -84.8680, tags: { amenity: "fast_food", cuisine: "mexican" }},
-                { name: "McDonald's", lat: 35.2095, lng: -84.8710, tags: { amenity: "fast_food", cuisine: "burger" }},
-                { name: "Starbucks", lat: 35.2108, lng: -84.8622, tags: { amenity: "cafe", cuisine: "coffee" }},
-                { name: "Zaxby's", lat: 35.2135, lng: -84.8660, tags: { amenity: "fast_food", cuisine: "chicken" }},
-                { name: "Waffle House", lat: 35.2088, lng: -84.8695, tags: { amenity: "restaurant", cuisine: "breakfast" }},
-                { name: "Sonic Drive-In", lat: 35.2150, lng: -84.8645, tags: { amenity: "fast_food", cuisine: "burger" }},
-                { name: "Subway", lat: 35.2112, lng: -84.8618, tags: { amenity: "fast_food", cuisine: "sandwich" }},
-                { name: "Cracker Barrel", lat: 35.2070, lng: -84.8720, tags: { amenity: "restaurant", cuisine: "american" }},
-                { name: "Hardee's", lat: 35.2145, lng: -84.8715, tags: { amenity: "fast_food", cuisine: "burger" }},
-                { name: "Bojangles", lat: 35.2085, lng: -84.8675, tags: { amenity: "fast_food", cuisine: "chicken" }},
-                { name: "Captain D's", lat: 35.2098, lng: -84.8690, tags: { amenity: "fast_food", cuisine: "seafood" }},
-                { name: "Krystal", lat: 35.2140, lng: -84.8650, tags: { amenity: "fast_food", cuisine: "burger" }},
-                { name: "Dunkin'", lat: 35.2105, lng: -84.8612, tags: { amenity: "cafe", cuisine: "coffee" }},
-            ],
-            chattanooga: [
-                { name: "Starbucks", lat: 35.0050, lng: -85.1490, tags: { amenity: "cafe", cuisine: "coffee" }},
-                { name: "McDonald's", lat: 35.0065, lng: -85.1505, tags: { amenity: "fast_food", cuisine: "burger" }},
-                { name: "Taco Bell", lat: 35.0070, lng: -85.1480, tags: { amenity: "fast_food", cuisine: "mexican" }},
-                { name: "KFC", lat: 35.0058, lng: -85.1510, tags: { amenity: "fast_food", cuisine: "chicken" }},
-                { name: "Burger King", lat: 35.0075, lng: -85.1475, tags: { amenity: "fast_food", cuisine: "burger" }},
-                { name: "Five Guys", lat: 35.0042, lng: -85.1460, tags: { amenity: "fast_food", cuisine: "burger" }},
-                { name: "Blue Moose Burgers & Wings", lat: 35.0048, lng: -85.1445, tags: { amenity: "restaurant", cuisine: "american" }},
-                { name: "Subway", lat: 35.0055, lng: -85.1430, tags: { amenity: "fast_food", cuisine: "sandwich" }},
-                { name: "Chick-fil-A", lat: 35.0080, lng: -85.1465, tags: { amenity: "fast_food", cuisine: "chicken" }},
-                { name: "Wendy's", lat: 35.0062, lng: -85.1520, tags: { amenity: "fast_food", cuisine: "burger" }},
-                { name: "Waffle House", lat: 35.0085, lng: -85.1500, tags: { amenity: "restaurant", cuisine: "breakfast" }},
-                { name: "Grindhead Coffee Company", lat: 35.0030, lng: -85.1408, tags: { amenity: "cafe", cuisine: "coffee" }},
-                { name: "Plaza Del Sol", lat: 35.0038, lng: -85.1395, tags: { amenity: "restaurant", cuisine: "mexican" }},
-                { name: "La Altena Mexican Restaurant", lat: 35.0045, lng: -85.1440, tags: { amenity: "restaurant", cuisine: "mexican" }},
-                { name: "Panera Bread", lat: 35.0068, lng: -85.1455, tags: { amenity: "fast_food", cuisine: "sandwich" }},
-                { name: "Zaxby's", lat: 35.0072, lng: -85.1530, tags: { amenity: "fast_food", cuisine: "chicken" }},
-            ]
-        };
 
         async function fetchNearbyRetailers(lat, lng, radiusMeters) {
             const query = `
@@ -354,6 +335,81 @@
             return closest;
         }
 
+        function findPlacerMatch(name, lat, lng) {
+            // Try exact coordinate match first
+            const coordKey = `${lat.toFixed(3)},${lng.toFixed(3)}`;
+            if (placerLookup[coordKey]) return placerLookup[coordKey];
+            // Try name match within same area
+            const nearLola = closestLola(lat, lng);
+            const locKey = nearLola.name.includes('Cleveland') ? 'cleveland' : 'chattanooga';
+            const nameKey = `${name.toLowerCase()}|${locKey}`;
+            if (placerLookup[nameKey]) return placerLookup[nameKey];
+            // Try partial name match
+            const lowerName = name.toLowerCase();
+            for (const p of PLACER_DATA) {
+                if (p.near.toLowerCase() === locKey &&
+                    (p.name.toLowerCase().includes(lowerName) || lowerName.includes(p.name.toLowerCase()))) {
+                    const d = getDistance(lat, lng, p.lat, p.lng);
+                    if (d < 500) return p;
+                }
+            }
+            return null;
+        }
+
+        function formatVisits(n) {
+            if (!n) return '-';
+            if (n >= 1000000) return (n / 1000000).toFixed(1) + 'M';
+            if (n >= 1000) return (n / 1000).toFixed(0) + 'K';
+            return n.toLocaleString();
+        }
+
+        function formatSqft(n) {
+            if (!n) return '-';
+            return n.toLocaleString() + ' sf';
+        }
+
+        // Lola Beans markers with Placer data
+        LOLA_BEANS.forEach(loc => {
+            const lolaPlaycer = PLACER_DATA.find(p => p.isLola);
+            let lolaPlacerHtml = '';
+            if (lolaPlaycer && loc.name.includes('Cleveland')) {
+                lolaPlacerHtml = `<div class="popup-divider"></div>` +
+                    `<div class="popup-detail" style="color:#22d3ee;font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:4px;">Placer.ai Ranking Index</div>` +
+                    `<div class="popup-detail"><strong>TN Coffee Rank:</strong> #${lolaPlaycer.rank}</div>` +
+                    `<div class="popup-detail"><strong>Annual Visits:</strong> ${formatVisits(lolaPlaycer.visits)}</div>` +
+                    `<div class="popup-detail"><strong>Size:</strong> ${formatSqft(lolaPlaycer.sqft)}</div>` +
+                    `<div class="popup-detail"><strong>Visits/SF:</strong> ${lolaPlaycer.visits_sqft.toFixed(1)}</div>`;
+            }
+            L.marker([loc.lat, loc.lng], { icon: lolaIcon, zIndexOffset: 1000 })
+                .addTo(map)
+                .bindPopup(
+                    `<div class="popup-name">${loc.name}</div>` +
+                    `<div class="popup-detail">${loc.address}</div>` +
+                    `<div class="popup-divider"></div>` +
+                    `<div class="popup-detail"><strong>Hours:</strong> ${loc.hours}</div>` +
+                    lolaPlacerHtml
+                );
+
+            const half = L.circle([loc.lat, loc.lng], {
+                radius: 804.7, color: '#f59e0b', weight: 2, dashArray: '8, 6',
+                fillColor: '#f59e0b', fillOpacity: 0.04
+            }).addTo(map);
+            halfMileCircles.push(half);
+
+            const mile = L.circle([loc.lat, loc.lng], {
+                radius: 1609.3, color: '#3b82f6', weight: 2, dashArray: '8, 6',
+                fillColor: '#3b82f6', fillOpacity: 0.03
+            }).addTo(map);
+            mileCircles.push(mile);
+        });
+
+        document.getElementById('toggle-half').addEventListener('change', function() {
+            halfMileCircles.forEach(c => this.checked ? c.addTo(map) : map.removeLayer(c));
+        });
+        document.getElementById('toggle-mile').addEventListener('change', function() {
+            mileCircles.forEach(c => this.checked ? c.addTo(map) : map.removeLayer(c));
+        });
+
         function addRetailersToMap(retailers, loc, seen, statsByLocation) {
             retailers.forEach(r => {
                 const key = `${r.name.toLowerCase()}-${r.lat.toFixed(3)}-${r.lng.toFixed(3)}`;
@@ -367,28 +423,40 @@
                 statsByLocation[loc.name][bucket][cat.category]++;
                 statsByLocation[loc.name].details.push({ name: r.name, category: cat.label, distance: metersToMiles(dist), bucket });
 
+                const placer = findPlacerMatch(r.name, r.lat, r.lng);
+                const hasPlaycer = placer && !placer.isLola;
+                const markerSize = hasPlaycer ? 8 : 6;
+
                 const marker = L.circleMarker([r.lat, r.lng], {
-                    radius: 7, fillColor: cat.color, color: 'rgba(255,255,255,0.6)',
+                    radius: markerSize, fillColor: cat.color, color: 'rgba(255,255,255,0.6)',
                     weight: 1.5, fillOpacity: 0.9
                 }).addTo(map);
 
                 const distMi = metersToMiles(dist);
                 const nearLola = closestLola(r.lat, r.lng);
                 const shortLola = nearLola.name.replace('Lola Beans - ', '');
-                const addr = r.tags?.['addr:street'] ? `${r.tags['addr:housenumber'] || ''} ${r.tags['addr:street']}`.trim() : '';
+                const addr = placer ? placer.addr : (r.tags?.['addr:street'] ? `${r.tags['addr:housenumber'] || ''} ${r.tags['addr:street']}`.trim() : '');
+
+                let placerHtml = '';
+                if (hasPlaycer) {
+                    placerHtml = `<div class="popup-divider"></div>` +
+                        `<div class="popup-detail" style="color:#22d3ee;font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:4px;">Placer.ai Ranking Index</div>` +
+                        `<div class="popup-detail"><strong>TN Rank:</strong> #${placer.rank}</div>` +
+                        `<div class="popup-detail"><strong>Annual Visits:</strong> ${formatVisits(placer.visits)}</div>` +
+                        `<div class="popup-detail"><strong>Size:</strong> ${formatSqft(placer.sqft)}</div>` +
+                        (placer.visits_sqft ? `<div class="popup-detail"><strong>Visits/SF:</strong> ${placer.visits_sqft.toFixed(1)}</div>` : '') +
+                        `<div class="popup-detail"><strong>Type:</strong> ${placer.sub}</div>`;
+                }
 
                 marker.bindPopup(
                     `<div class="popup-name">${r.name}</div>` +
                     `<div class="popup-type" style="color:${cat.color};">${cat.label}</div>` +
                     (addr ? `<div class="popup-detail">${addr}</div>` : '') +
                     (r.tags?.cuisine ? `<div class="popup-detail"><strong>Cuisine:</strong> ${r.tags.cuisine}</div>` : '') +
-                    (r.tags?.phone ? `<div class="popup-detail"><strong>Phone:</strong> ${r.tags.phone}</div>` : '') +
-                    (r.tags?.opening_hours ? `<div class="popup-detail"><strong>Hours:</strong> ${r.tags.opening_hours}</div>` : '') +
                     `<div class="popup-divider"></div>` +
                     `<div class="popup-detail"><strong>${distMi} mi</strong> from Lola Beans ${shortLola}</div>` +
                     `<div class="popup-detail">${bucket === 'halfMile' ? 'Within 1/2 mile radius' : 'Within 1 mile radius'}</div>` +
-                    `<div class="popup-divider"></div>` +
-                    `<div class="popup-note">Placer visitor data not available — requires Placer.ai account</div>`
+                    placerHtml
                 );
                 retailerMarkers.push(marker);
             });
@@ -397,25 +465,37 @@
         async function loadAllRetailers() {
             const seen = new Set();
             const statsByLocation = {};
-            const fallbackKeys = ['cleveland', 'chattanooga'];
 
-            LOLA_BEANS.forEach((loc, i) => {
+            LOLA_BEANS.forEach(loc => {
                 statsByLocation[loc.name] = { halfMile: { qsr: 0, coffee: 0, restaurant: 0, other: 0 }, mile: { qsr: 0, coffee: 0, restaurant: 0, other: 0 }, details: [] };
-                addRetailersToMap(KNOWN_RETAILERS[fallbackKeys[i]] || [], loc, seen, statsByLocation);
+            });
+
+            // Load Placer data as primary source (real coordinates and metrics)
+            const placerRetailers = PLACER_DATA.filter(p => !p.isLola).map(p => ({
+                name: p.name,
+                lat: p.lat,
+                lng: p.lng,
+                tags: {
+                    amenity: p.sub.includes('Coffee') || p.sub.includes('Donut') || p.sub.includes('Bakery') || p.sub.includes('Juice') || p.sub.includes('Yogurt') || p.sub.includes('Ice Cream') ? 'cafe' :
+                           p.sub.includes('Restaurant') || p.sub.includes('Steakhouse') || p.sub.includes('Diner') || p.sub.includes('BBQ') || p.sub.includes('Deli') || p.sub.includes('Mediterranean') || p.sub.includes('Asian') ? 'restaurant' : 'fast_food',
+                    cuisine: p.sub.toLowerCase()
+                }
+            }));
+
+            LOLA_BEANS.forEach(loc => {
+                addRetailersToMap(placerRetailers, loc, seen, statsByLocation);
             });
 
             updateStats(statsByLocation);
-            document.getElementById('loading').querySelector('div:last-child') || (document.getElementById('loading').childNodes[2].textContent = 'Loading additional retailers from OpenStreetMap...');
 
+            // Supplement with Overpass API data
             for (let i = 0; i < LOLA_BEANS.length; i++) {
                 const loc = LOLA_BEANS[i];
                 try {
-                    const timeout = setTimeout(() => { throw new Error('timeout'); }, 15000);
                     const retailers = await fetchNearbyRetailers(loc.lat, loc.lng, 1610);
-                    clearTimeout(timeout);
                     addRetailersToMap(retailers, loc, seen, statsByLocation);
                 } catch (err) {
-                    console.warn(`Overpass API unavailable for ${loc.name}, using known data only.`);
+                    console.warn(`Overpass API unavailable for ${loc.name}, using Placer data only.`);
                 }
             }
 
